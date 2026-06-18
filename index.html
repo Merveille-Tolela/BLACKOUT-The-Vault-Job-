@@ -1,0 +1,652 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1" />
+<title>BLACKOUT — The Vault Job</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --void:#07090d;--void-2:#0b0e14;--panel:#11151d;--panel-2:#161b25;--line:#222a37;
+  --ghost:#7d889b;--paper:#eef2f7;--alarm:#ff2e4d;--amber:#ffb020;--cyan:#22e6c1;--money:#5fe08a;
+  --accent:#22e6c1;--accent-soft:rgba(34,230,193,.14);--tension:0;
+  --display:"Oswald","Arial Narrow",system-ui,sans-serif;
+  --mono:"Space Mono",ui-monospace,Menlo,Consolas,monospace;
+  --body:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:radial-gradient(120% 80% at 50% -10%,rgba(255,255,255,.03),transparent 60%),var(--void);color:var(--paper);font-family:var(--body);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+#emergency{position:fixed;inset:0;pointer-events:none;z-index:1;background:radial-gradient(120% 120% at 50% 120%,color-mix(in srgb,var(--accent) 18%,transparent),transparent 55%);opacity:calc(.22 + var(--tension)*.6);transition:opacity .6s}
+#atmos{position:fixed;inset:0;pointer-events:none;z-index:60;mix-blend-mode:screen;opacity:.45}
+#atmos::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.03) 0 1px,transparent 1px 3px)}
+#vignette{position:fixed;inset:0;pointer-events:none;z-index:61;box-shadow:inset 0 0 180px 40px rgba(0,0,0,.85)}
+
+.app{position:relative;z-index:10;min-height:100%;display:flex;flex-direction:column;max-width:560px;margin:0 auto;padding:0 14px 22px}
+.hud{flex:0 0 auto;padding:14px 4px 8px}
+.hud-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.wordmark{font-family:var(--display);font-weight:700;letter-spacing:.3em;font-size:13px}
+.wordmark b{color:var(--accent)}
+.haul{font-family:var(--mono);font-size:13px;color:var(--money);font-weight:700;letter-spacing:.04em;text-shadow:0 0 14px color-mix(in srgb,var(--money) 45%,transparent)}
+.haul small{color:var(--ghost);font-weight:400;letter-spacing:.16em}
+.meter{margin-top:9px}
+.meter-top{display:flex;justify-content:space-between;align-items:baseline;font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--ghost);margin-bottom:5px}
+.meter-top b{color:var(--accent)}
+.segs{display:flex;gap:4px}
+.seg{flex:1;height:7px;border-radius:2px;background:var(--panel-2);border:1px solid var(--line);transition:background .35s,box-shadow .35s}
+.seg.on{background:var(--accent);border-color:transparent;box-shadow:0 0 10px var(--accent)}
+.seg.crit{background:var(--alarm);box-shadow:0 0 14px var(--alarm)}
+
+.stage{flex:1 1 auto;display:flex;flex-direction:column;justify-content:center;padding:8px 0 4px}
+.card{background:linear-gradient(180deg,var(--panel),var(--void-2));border:1px solid var(--line);border-radius:16px;padding:22px 18px;position:relative;overflow:hidden}
+.card::before{content:"";position:absolute;left:0;top:0;height:100%;width:3px;background:var(--accent);box-shadow:0 0 16px var(--accent);opacity:.85}
+.eyebrow{font-family:var(--mono);font-size:10.5px;letter-spacing:.22em;color:var(--accent);text-transform:uppercase}
+h1.title{font-family:var(--display);font-weight:700;line-height:.92;margin:6px 0 0;font-size:clamp(34px,9vw,48px)}
+h2.title{font-family:var(--display);font-weight:600;letter-spacing:.03em;line-height:1;margin:8px 0 0;font-size:clamp(23px,6vw,32px)}
+.lede{color:var(--ghost);font-size:14.5px;line-height:1.55;margin:14px 0 0}
+.lede strong,.lede em{color:var(--paper);font-style:normal;font-weight:600}
+.lede em{color:var(--amber)}
+.tiny{font-family:var(--mono);font-size:10px;color:var(--ghost);letter-spacing:.1em;line-height:1.6}
+.center{text-align:center}
+.divline{height:1px;background:var(--line);margin:16px 0}
+.spacer{height:12px}
+.foot{flex:0 0 auto;padding-top:12px}
+
+.splash-logo .big{font-family:var(--display);font-weight:700;font-size:clamp(44px,14vw,82px);line-height:.82}
+.splash-logo .big span{color:var(--accent);text-shadow:0 0 30px color-mix(in srgb,var(--accent) 60%,transparent)}
+.splash-logo .sub{font-family:var(--display);font-weight:300;letter-spacing:.5em;font-size:clamp(11px,3.2vw,15px);color:var(--ghost);margin-top:10px;text-transform:uppercase}
+
+.btn{appearance:none;width:100%;border:1px solid var(--accent);background:var(--accent-soft);color:var(--paper);font-family:var(--display);font-weight:600;letter-spacing:.12em;text-transform:uppercase;font-size:16px;padding:16px;border-radius:12px;cursor:pointer;transition:transform .08s,box-shadow .2s,background .2s;-webkit-tap-highlight-color:transparent}
+.btn:hover{box-shadow:0 0 22px color-mix(in srgb,var(--accent) 45%,transparent)}
+.btn:active{transform:translateY(1px) scale(.995)}
+.btn.solid{background:var(--accent);color:#04110f;border-color:transparent}
+.btn.solid:hover{box-shadow:0 0 28px color-mix(in srgb,var(--accent) 70%,transparent)}
+.btn.ghost{background:transparent;border-color:var(--line);color:var(--ghost);font-size:13px;letter-spacing:.14em;padding:13px}
+.btn.ghost:hover{border-color:var(--accent);color:var(--paper);box-shadow:none}
+.btn.amberbtn{border-color:var(--amber);color:#ffe2ad;background:rgba(255,176,32,.1)}
+.btn[disabled]{opacity:.34;pointer-events:none}
+.stack{display:grid;gap:10px}
+.btn-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+label.fld{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.18em;color:var(--ghost);text-transform:uppercase;margin:14px 0 6px}
+input.txt{width:100%;background:var(--void);border:1px solid var(--line);border-radius:10px;color:var(--paper);font-family:var(--body);font-size:16px;padding:13px 14px;outline:none}
+input.txt:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+input.code{font-family:var(--mono);font-weight:700;letter-spacing:.4em;text-transform:uppercase;text-align:center;font-size:24px}
+
+.roomcode{font-family:var(--mono);font-weight:700;font-size:32px;letter-spacing:.3em;color:var(--accent);text-align:center;text-shadow:0 0 22px color-mix(in srgb,var(--accent) 50%,transparent)}
+.roster{display:grid;gap:8px;margin-top:14px}
+.op{display:flex;align-items:center;gap:12px;background:var(--panel-2);border:1px solid var(--line);border-radius:12px;padding:11px 13px}
+.op.off{opacity:.45}
+.op .dot{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-family:var(--display);font-weight:700;color:#04110f;background:var(--accent);flex:0 0 auto}
+.op .nm{font-family:var(--display);font-weight:500;letter-spacing:.03em;font-size:17px}
+.op .rl{font-family:var(--mono);font-size:10px;color:var(--ghost);letter-spacing:.08em}
+.badge{font-family:var(--mono);font-size:9px;letter-spacing:.14em;padding:3px 7px;border-radius:999px;border:1px solid var(--line);color:var(--ghost)}
+.badge.host{border-color:var(--amber);color:var(--amber)}
+.badge.ready{border-color:var(--cyan);color:var(--cyan)}
+
+.rolecard .role-head{display:flex;align-items:center;gap:14px;margin-top:10px}
+.role-emoji{font-size:42px;line-height:1}
+.role-name{font-family:var(--display);font-weight:700;font-size:30px;letter-spacing:.03em}
+.role-call{font-family:var(--mono);font-size:11px;color:var(--accent);letter-spacing:.14em}
+.kv{margin-top:16px;border-top:1px solid var(--line);padding-top:14px}
+.kv .k{font-family:var(--mono);font-size:10px;letter-spacing:.18em;color:var(--ghost);text-transform:uppercase}
+.kv .v{font-size:14.5px;line-height:1.5;margin-top:5px}
+.kv .v em{color:var(--amber);font-style:normal;font-weight:600}
+.persona{margin-top:14px;background:rgba(255,176,32,.07);border:1px solid rgba(255,176,32,.3);border-radius:12px;padding:12px 14px}
+.persona .pn{font-family:var(--display);font-weight:600;letter-spacing:.06em;color:var(--amber);font-size:16px}
+.persona .pd{font-size:13px;color:var(--ghost);line-height:1.5;margin-top:4px}
+
+.intel-box{background:var(--void);border:1px dashed var(--accent);border-radius:12px;padding:16px;margin-top:14px}
+.intel-box .src{font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--accent)}
+.intel-box .txt{font-size:18px;line-height:1.45;margin-top:8px;font-family:var(--display);font-weight:400}
+.intel-box .txt b{color:var(--amber);font-weight:600}
+
+.timer-wrap{display:flex;justify-content:center;margin:6px 0 4px}
+.ring{position:relative;width:120px;height:120px}
+.ring svg{transform:rotate(-90deg)}
+.ring .bg{stroke:var(--line)}
+.ring .fg{stroke:var(--accent);stroke-linecap:round;transition:stroke-dashoffset .25s linear,stroke .3s}
+.ring .num{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--display);font-weight:600;font-size:38px}
+
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.opt{position:relative;background:var(--panel-2);border:1px solid var(--line);border-radius:14px;padding:14px 10px 30px;cursor:pointer;text-align:center;transition:transform .08s,border-color .2s,box-shadow .2s}
+.opt:hover{border-color:var(--accent)}
+.opt:active{transform:scale(.97)}
+.opt .glyph{font-size:32px;line-height:1}
+.opt .lbl{font-family:var(--display);font-weight:500;letter-spacing:.05em;font-size:15px;margin-top:6px}
+.opt .pos{position:absolute;top:7px;left:9px;font-family:var(--mono);font-size:9px;color:var(--ghost)}
+.opt.warm .glyph{filter:drop-shadow(0 0 8px var(--amber))}
+.opt.cool .glyph{filter:drop-shadow(0 0 8px var(--cyan))}
+.opt.mine{border-color:var(--accent);background:var(--accent-soft);box-shadow:0 0 16px color-mix(in srgb,var(--accent) 28%,transparent)}
+.opt.good{border-color:var(--money);box-shadow:0 0 20px var(--money)}
+.opt.bad{border-color:var(--alarm);box-shadow:0 0 20px var(--alarm)}
+.voters{position:absolute;bottom:6px;left:0;right:0;display:flex;gap:3px;justify-content:center;min-height:18px}
+.vchip{width:18px;height:18px;border-radius:50%;font-family:var(--display);font-weight:700;font-size:10px;color:#04110f;background:var(--ghost);display:grid;place-items:center}
+
+.tray{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.tray-title{font-family:var(--mono);font-size:10px;letter-spacing:.18em;color:var(--ghost);text-transform:uppercase;margin-bottom:8px}
+.abil{display:flex;align-items:center;gap:10px;width:100%;background:var(--panel-2);border:1px solid var(--line);border-radius:11px;padding:10px 12px;cursor:pointer;text-align:left;color:var(--paper)}
+.abil:hover{border-color:var(--amber)}
+.abil .ae{font-size:20px}
+.abil .an{font-family:var(--display);font-weight:600;letter-spacing:.06em;font-size:14px}
+.abil .ad{font-size:11.5px;color:var(--ghost);line-height:1.35}
+.abil .au{font-family:var(--mono);font-size:9px;color:var(--amber);letter-spacing:.12em;margin-left:auto}
+.abil.used{opacity:.4;pointer-events:none}
+
+.event-chip{display:inline-flex;align-items:center;gap:8px;background:rgba(255,46,77,.1);border:1px solid rgba(255,46,77,.4);border-radius:999px;padding:7px 14px;font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:#ffc4cc;margin-top:14px}
+.event-chip.good{background:rgba(95,224,138,.1);border-color:rgba(95,224,138,.4);color:#c6f5d6}
+.event-chip.rule{background:rgba(255,176,32,.1);border-color:rgba(255,176,32,.4);color:#ffe2ad}
+.event-chip .e{font-size:15px}
+
+.result-banner{font-family:var(--display);font-weight:700;font-size:clamp(38px,12vw,62px);letter-spacing:.03em;line-height:.9;text-align:center}
+.result-banner.ok{color:var(--money)}
+.result-banner.fail{color:var(--alarm)}
+.loot-pop{font-family:var(--mono);font-weight:700;color:var(--money);font-size:22px;text-align:center;margin-top:8px}
+
+.pips{display:flex;gap:5px;justify-content:center;margin-top:16px;flex-wrap:wrap}
+.pip{width:9px;height:9px;border-radius:50%;background:var(--panel-2);border:1px solid var(--line)}
+.pip.done{background:var(--money);border-color:transparent}
+.pip.fail{background:var(--alarm);border-color:transparent}
+.pip.now{background:var(--accent);border-color:transparent;box-shadow:0 0 8px var(--accent)}
+
+.seq-track{display:flex;gap:8px;justify-content:center;margin:14px 0;flex-wrap:wrap}
+.slot{width:48px;height:56px;border-radius:10px;border:1px dashed var(--line);display:grid;place-items:center;font-size:24px;color:var(--ghost)}
+.slot.lit{border-style:solid;border-color:var(--money);color:var(--money);box-shadow:0 0 14px var(--money)}
+.keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:10px;margin-top:10px}
+.key{background:var(--panel-2);border:1px solid var(--line);border-radius:14px;padding:14px 6px;text-align:center;position:relative}
+.key.mine{border-color:var(--accent)}
+.key.tappable{cursor:pointer;box-shadow:0 0 18px color-mix(in srgb,var(--accent) 35%,transparent)}
+.key.tappable:active{transform:scale(.95)}
+.key.done{opacity:.32}
+.key.off{opacity:.4}
+.key .kg{font-size:30px}
+.key .ko{font-family:var(--mono);font-size:10px;color:var(--ghost);margin-top:4px}
+.key .youtag{position:absolute;top:5px;right:6px;font-family:var(--mono);font-size:8px;color:var(--accent);letter-spacing:.1em}
+
+.score-big{font-family:var(--mono);font-weight:700;font-size:clamp(34px,11vw,56px);color:var(--money);text-align:center;text-shadow:0 0 26px color-mix(in srgb,var(--money) 45%,transparent)}
+
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:99;background:var(--panel-2);border:1px solid var(--accent);color:var(--paper);font-family:var(--mono);font-size:12px;padding:10px 16px;border-radius:10px;max-width:90%;text-align:center;opacity:0;transition:opacity .35s;pointer-events:none}
+#conn{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:80;font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:#04110f;background:var(--alarm);padding:5px 12px;border-radius:999px;display:none}
+
+.flicker{animation:flick .5s steps(2) 1}
+@keyframes flick{0%{opacity:1}20%{opacity:.1}40%{opacity:.9}60%{opacity:.2}100%{opacity:1}}
+.fade{animation:fade .3s ease}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}}
+.pulse{animation:pulse 1.1s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.5}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="emergency"></div>
+<div id="atmos"></div>
+<div id="vignette"></div>
+<div id="conn">RECONNECTING…</div>
+
+<div class="app">
+  <div class="hud" id="hud" style="display:none">
+    <div class="hud-row">
+      <div class="wordmark">BLACK<b>OUT</b></div>
+      <div class="haul" id="haul"><small>HAUL</small> $0</div>
+    </div>
+    <div class="meter">
+      <div class="meter-top"><span>ALARM</span><b id="alarmTxt">SECURE</b></div>
+      <div class="segs" id="segs"></div>
+    </div>
+  </div>
+  <div class="stage" id="stage"></div>
+  <div class="foot" id="foot"></div>
+</div>
+
+<div id="toast"></div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const stage=$("#stage"), foot=$("#foot");
+const socket = io({ transports:["websocket","polling"] });
+
+let ME=null;          // my playerId
+let CODE=null;        // room code
+let STATE=null;       // public room snapshot
+let PRIV={};          // my private payload (role, persona, clue, fragment, glyph)
+let joined=false;
+let lastPhase=null;
+
+const SS={ get k(){return "blackout_session";},
+  save(){ try{ sessionStorage.setItem(this.k, JSON.stringify({code:CODE,playerId:ME})); }catch(e){} },
+  load(){ try{ return JSON.parse(sessionStorage.getItem(this.k)||"null"); }catch(e){ return null; } },
+  clear(){ try{ sessionStorage.removeItem(this.k); }catch(e){} } };
+
+/* ---------- socket wiring ---------- */
+socket.on("connect", ()=>{
+  $("#conn").style.display="none";
+  if(!joined){
+    const s=SS.load();
+    if(s&&s.code&&s.playerId){
+      socket.emit("rejoin",{code:s.code,playerId:s.playerId},res=>{
+        if(res&&res.ok){ ME=res.playerId; CODE=res.code; joined=true; SS.save(); }
+        else { SS.clear(); renderLanding(); }
+      });
+    } else renderLanding();
+  }
+});
+socket.on("disconnect", ()=>{ if(joined) $("#conn").style.display="block"; });
+socket.on("state", st=>{ STATE=st; if(joined) render(); });
+socket.on("you", p=>{ PRIV=Object.assign({}, PRIV, p); if(p.playerId) ME=p.playerId; if(joined) render(); });
+socket.on("timer", t=>{ updateTimer(t); });
+socket.on("flash", m=>toast(m));
+
+const emit=(ev,arg)=>socket.emit(ev,arg);
+const call=(ev,arg)=>new Promise(r=>socket.emit(ev,arg,r));
+
+/* ---------- helpers ---------- */
+function escapeHtml(s){ return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function money(n){ return "$"+Number(n||0).toLocaleString("en-US"); }
+function mePlayer(){ return STATE && STATE.players.find(p=>p.id===ME); }
+function isHost(){ return STATE && STATE.hostId===ME; }
+function initial(n){ return (n||"?")[0].toUpperCase(); }
+
+let toastTimer=null;
+function toast(msg){ const t=$("#toast"); t.textContent=msg; t.style.opacity="1"; clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.style.opacity="0",2000); }
+
+function setStage(html, footHtml=""){ stage.innerHTML=`<div class="fade">${html}</div>`; foot.innerHTML=footHtml; }
+function flicker(){ stage.classList.remove("flicker"); void stage.offsetWidth; stage.classList.add("flicker"); }
+
+/* accent shifts cyan->amber->red with alarm */
+function lerp(a,b,t){return a+(b-a)*t;}
+function hx(h){return [parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];}
+function updateAccent(){
+  const alarm=STATE?STATE.alarm:0, max=STATE?STATE.maxAlarm:8;
+  const t=Math.min(1,alarm/max);
+  const cyan=hx("#22e6c1"),amb=hx("#ffb020"),red=hx("#ff2e4d");
+  let c; if(t<.5){const k=t/.5;c=[lerp(cyan[0],amb[0],k),lerp(cyan[1],amb[1],k),lerp(cyan[2],amb[2],k)];}
+  else{const k=(t-.5)/.5;c=[lerp(amb[0],red[0],k),lerp(amb[1],red[1],k),lerp(amb[2],red[2],k)];}
+  const col=`rgb(${c.map(x=>Math.round(x)).join(",")})`;
+  document.documentElement.style.setProperty("--accent",col);
+  document.documentElement.style.setProperty("--accent-soft",`rgba(${c.map(x=>Math.round(x)).join(",")},.14)`);
+  document.documentElement.style.setProperty("--tension",t.toFixed(3));
+}
+function renderHUD(){
+  if(!STATE || STATE.phase==="lobby"){ $("#hud").style.display="none"; updateAccent(); return; }
+  $("#hud").style.display="block";
+  $("#haul").innerHTML=`<small>HAUL</small> ${money(STATE.haul)}`;
+  const segs=$("#segs"); segs.innerHTML="";
+  for(let i=0;i<STATE.maxAlarm;i++){ const d=document.createElement("div"); d.className="seg";
+    if(i<STATE.alarm){ d.classList.add("on"); if(i>=STATE.maxAlarm-2) d.classList.add("crit"); } segs.appendChild(d); }
+  const labels=["SECURE","CALM","WATCHFUL","ALERT","RISING","HEATED","CRITICAL","LOCKDOWN!"];
+  $("#alarmTxt").textContent=labels[Math.min(STATE.alarm,labels.length-1)];
+  updateAccent();
+}
+
+/* timer ring */
+function ringSVG(){ const r=53,c=2*Math.PI*r;
+  return `<div class="ring"><svg width="120" height="120" viewBox="0 0 120 120">
+    <circle class="bg" cx="60" cy="60" r="${r}" fill="none" stroke-width="9"></circle>
+    <circle id="ringFg" class="fg" cx="60" cy="60" r="${r}" fill="none" stroke-width="9" stroke-dasharray="${c}" stroke-dashoffset="0"></circle>
+  </svg><div class="num" id="ringNum">–</div></div>`; }
+function updateTimer(t){
+  const fg=$("#ringFg"), num=$("#ringNum"); if(!fg||!num) return;
+  if(!t){ num.textContent="–"; fg.style.strokeDashoffset=0; return; }
+  const r=53,c=2*Math.PI*r,frac=t.remaining/t.total;
+  fg.style.strokeDashoffset=(c*(1-frac)).toFixed(1);
+  fg.style.stroke=t.remaining<=10?"var(--alarm)":"var(--accent)";
+  num.textContent=Math.ceil(t.remaining);
+  num.style.color=t.remaining<=10?"var(--alarm)":"var(--paper)";
+}
+
+/* ============================================================
+                       RENDER ROUTER
+============================================================ */
+function render(){
+  if(!STATE){ return; }
+  renderHUD();
+  const phaseChanged = STATE.phase!==lastPhase;
+  if(phaseChanged) flicker();
+  lastPhase=STATE.phase;
+  switch(STATE.phase){
+    case "lobby": return renderLobby();
+    case "role": return renderRole();
+    case "brief": return renderBrief();
+    case "play": return renderPlay();
+    case "resolve": return renderResolve();
+    case "push": return renderPush();
+    case "finalBrief": return renderFinalBrief();
+    case "finalSeq": return renderFinalSeq();
+    case "finalFail": return renderFinalFail();
+    case "over": return renderOver();
+    default: return renderLanding();
+  }
+}
+
+/* ---------- LANDING (create / join) ---------- */
+let landingMode="home";
+function renderLanding(){
+  $("#hud").style.display="none"; updateAccent();
+  if(landingMode==="create"){
+    setStage(`<div class="card">
+      <div class="eyebrow">New Job</div>
+      <h2 class="title">Open a channel</h2>
+      <p class="lede">You'll get a 4-letter code. Share it with your crew so they can join from their own laptops.</p>
+      <label class="fld">Your codename</label>
+      <input class="txt" id="cname" maxlength="14" placeholder="e.g. Mara" autofocus>
+    </div>`,
+    `<div class="stack"><button class="btn solid" onclick="doCreate()">Create room</button>
+      <button class="btn ghost" onclick="landingMode='home';renderLanding()">Back</button></div>`);
+    bindEnter("cname", doCreate);
+  } else if(landingMode==="join"){
+    setStage(`<div class="card">
+      <div class="eyebrow">Join Job</div>
+      <h2 class="title">Enter the code</h2>
+      <label class="fld">Room code</label>
+      <input class="txt code" id="jcode" maxlength="4" placeholder="ABCD" autocomplete="off" autofocus>
+      <label class="fld">Your codename</label>
+      <input class="txt" id="jname" maxlength="14" placeholder="e.g. Vince">
+    </div>`,
+    `<div class="stack"><button class="btn solid" onclick="doJoin()">Join room</button>
+      <button class="btn ghost" onclick="landingMode='home';renderLanding()">Back</button></div>`);
+    bindEnter("jname", doJoin);
+  } else {
+    setStage(`<div class="splash-logo">
+        <div class="big">BLACK<span>OUT</span></div>
+        <div class="sub">The Vault Job</div>
+      </div>
+      <p class="lede" style="margin-top:22px">The power's out for <strong>eight minutes</strong>. Your crew is inside the
+      city's most secure vault. Crack the systems, <em>grab the cash</em>, and get out — <strong>together</strong> — before
+      the grid comes back and the doors seal.</p>
+      <div class="divline"></div>
+      <p class="tiny">3–4 PLAYERS · OWN LAPTOPS · BUILT FOR TALKING IT OUT</p>
+      <p class="tiny" style="margin-top:8px;color:#5d6675">Each of you sees private intel no one else can. The only way through is to talk.
+      Best with everyone on a voice call or in the same room.</p>`,
+      `<div class="stack"><button class="btn solid" onclick="landingMode='create';renderLanding()">Start a new job</button>
+        <button class="btn ghost" onclick="landingMode='join';renderLanding()">Join with a code</button></div>`);
+  }
+}
+function bindEnter(id, fn){ const el=$("#"+id); if(el) el.addEventListener("keydown",e=>{ if(e.key==="Enter") fn(); }); }
+async function doCreate(){
+  const name=($("#cname").value||"").trim();
+  const res=await call("create",{name});
+  if(res&&res.ok){ ME=res.playerId; CODE=res.code; joined=true; SS.save(); }
+}
+async function doJoin(){
+  const code=($("#jcode").value||"").trim().toUpperCase();
+  const name=($("#jname").value||"").trim();
+  if(code.length<4){ toast("Enter the 4-letter code."); return; }
+  const res=await call("join",{code,name});
+  if(res&&res.ok){ ME=res.playerId; CODE=res.code; joined=true; SS.save(); }
+  else toast((res&&res.error)||"Could not join.");
+}
+
+/* ---------- LOBBY ---------- */
+function renderLobby(){
+  const roster=STATE.players.map(p=>`
+    <div class="op ${p.connected?"":"off"}">
+      <div class="dot">${initial(p.name)}</div>
+      <div style="flex:1"><div class="nm">${escapeHtml(p.name)}${p.id===ME?' <span class="tiny">(you)</span>':''}</div>
+        <div class="rl">${p.connected?"READY TO ROLL":"DISCONNECTED"}</div></div>
+      ${p.isHost?'<span class="badge host">HOST</span>':''}
+    </div>`).join("");
+  const enough=STATE.players.length>=3;
+  setStage(`
+    <div class="card center">
+      <div class="eyebrow" style="text-align:center">Secure Channel</div>
+      <div class="roomcode">${STATE.code}</div>
+      <p class="tiny" style="margin-top:2px">Share this code · ${STATE.players.length}/4 operatives</p>
+    </div>
+    <div class="roster">${roster}</div>
+    <p class="tiny center" style="margin-top:14px">${enough?"":"Need at least 3 operatives to start. "}Each player reviews their own role privately next.</p>
+  `, isHost()
+      ? `<button class="btn solid" ${enough?"":"disabled"} onclick="emit('start')">${enough?"Brief the crew":"Waiting for 3+ players"}</button>`
+      : `<button class="btn ghost" disabled>Waiting for the host to start…</button>`);
+}
+
+/* ---------- ROLE REVEAL ---------- */
+function renderRole(){
+  const r=PRIV.role; const me=mePlayer();
+  if(!r){ setStage(`<div class="card center"><p class="lede">Assigning roles…</p></div>`,""); return; }
+  const readyCount=STATE.players.filter(p=>p.ready).length;
+  const iAmReady=me&&me.ready;
+  setStage(`
+    <div class="card rolecard">
+      <div class="eyebrow">Your Role · ${escapeHtml(r.call)} · private</div>
+      <div class="role-head"><div class="role-emoji">${r.emoji}</div><div class="role-name">${r.name}</div></div>
+      <div class="kv"><div class="k">What you sense</div><div class="v">${r.sense}</div></div>
+      <div class="kv"><div class="k">Your ability · once per job</div>
+        <div class="v"><em>${r.ability.emoji} ${r.ability.name}</em> — ${r.ability.desc}</div></div>
+      <div class="persona"><div class="pn">🎭 ${PRIV.persona?PRIV.persona.n:""}</div>
+        <div class="pd">${PRIV.persona?PRIV.persona.d:""}</div></div>
+      <p class="tiny" style="margin-top:14px">Keep your personality secret — let the others guess.</p>
+    </div>
+    <p class="tiny center" style="margin-top:12px">${readyCount}/${STATE.players.length} ready</p>
+  `, iAmReady
+      ? `<button class="btn ghost" disabled>Waiting for the crew…</button>`
+      : `<button class="btn solid" onclick="emit('ready')">I'm ready</button>`);
+}
+
+/* ---------- BRIEFING ---------- */
+function pipsHTML(){
+  let p=""; for(let i=0;i<STATE.totalSystems;i++){ let cls="pip";
+    if(STATE.history[i]==="done")cls+=" done"; else if(STATE.history[i]==="fail")cls+=" fail"; else if(i===STATE.roundNo-1)cls+=" now";
+    p+=`<div class="${cls}"></div>`; } return `<div class="pips">${p}</div>`;
+}
+function renderBrief(){
+  const r=STATE.round; let ev="";
+  if(r.event){ ev=`<div class="event-chip ${r.event.kind}"><span class="e">${r.event.e}</span> ${r.event.t}</div>
+    <p class="lede" style="margin-top:10px">${r.event.txt}</p>`; }
+  setStage(`
+    <div class="card">
+      <div class="eyebrow">System ${STATE.roundNo} of ${STATE.totalSystems}</div>
+      <h2 class="title">${r.system}</h2>
+      <p class="lede">${r.flavor}</p>${ev}
+    </div>${pipsHTML()}
+    <p class="tiny center" style="margin-top:12px">You each hold a different clue about which ${r.noun} is safe. Get talking.</p>
+  `, isHost()
+      ? `<button class="btn solid" onclick="emit('beginPlay')">Start the crack ▸</button>`
+      : `<button class="btn ghost" disabled>Compare your clues out loud…</button>`);
+}
+
+/* ---------- PLAY (vote + commit) ---------- */
+function renderPlay(){
+  const r=STATE.round; const me=mePlayer();
+  const votesByOpt={}; STATE.players.forEach(p=>{ if(p.vote!=null){ (votesByOpt[p.vote]=votesByOpt[p.vote]||[]).push(p); } });
+  const opts=r.options.map(o=>{
+    const vs=(votesByOpt[o.idx]||[]).map(p=>`<div class="vchip" title="${escapeHtml(p.name)}" style="${p.id===ME?'background:var(--accent)':''}">${initial(p.name)}</div>`).join("");
+    const mine = me && me.vote===o.idx;
+    return `<div class="opt ${o.color} ${mine?"mine":""}" onclick="emit('vote',{optionIdx:${o.idx}})">
+      <div class="pos">SLOT ${o.pos}</div><div class="glyph">${o.glyph}</div><div class="lbl">${o.label}</div>
+      <div class="voters">${vs}</div></div>`;
+  }).join("");
+
+  // commit affordance
+  let commit="";
+  if(r.unanimous){ commit=`<button class="btn solid" onclick="emit('commit')">Crack it — we all agree</button>`; }
+  else if(r.canCommit && isHost()){ commit=`<button class="btn amberbtn" onclick="emit('commit')">Host override: crack the leading pick</button>`; }
+  else if(r.canCommit){ commit=`<button class="btn ghost" disabled>Get to a unanimous vote (or host overrides)</button>`; }
+  else { commit=`<button class="btn ghost" disabled>Cast your votes…</button>`; }
+
+  // my ability
+  const role=PRIV.role; let tray="";
+  if(role && !role.abilityUsed){
+    const usable = role.id==="hacker" || role.id==="lookout" || role.id==="cracker";
+    tray=`<div class="tray"><div class="tray-title">Your ability · once per job</div>
+      <button class="abil ${usable?"":"used"}" onclick="${usable?"emit('ability')":""}">
+        <span class="ae">${role.ability.emoji}</span>
+        <span><span class="an">${role.ability.name}</span><br><span class="ad">${role.ability.desc}</span></span>
+        <span class="au">${usable?"USE":"LATER"}</span></button></div>`;
+  }
+
+  setStage(`
+    <div class="card">
+      <div class="eyebrow" style="display:flex;justify-content:space-between"><span>${r.system} · commit</span><span>${PRIV.clue?"":""}</span></div>
+      <div class="timer-wrap">${ringSVG()}</div>
+      ${PRIV.clue?`<div class="intel-box"><div class="src">${role?role.emoji:"🔎"} YOUR PRIVATE CLUE</div><div class="txt">${PRIV.clue}</div></div>`:""}
+      <p class="lede" style="margin-top:12px">Tap the ${r.noun} you back. Watch the room — a crack only fires when you agree.</p>
+      <div class="opts">${opts}</div>
+      ${tray}
+    </div>
+  `, commit);
+  updateTimer(window.__lastTimer);
+}
+
+/* ---------- RESOLVE ---------- */
+function renderResolve(){
+  const r=STATE.round, res=r.result;
+  const correct=r.options.find(o=>o.idx===res.correctIdx);
+  const narr = res.success
+    ? ["The lock gives way. The drawer slides open — cash.","Green light. The crew exhales as one.","Clean work. The system surrenders without a sound."][STATE.roundNo%3]
+    : ["Wrong one. A relay snaps somewhere in the walls.","It bites back — lights stutter red.","Not that one. The building logs the attempt."][STATE.roundNo%3];
+  let extra="";
+  if(res.forgiven) extra=`<div class="event-chip good"><span class="e">🤚</span> Steady Hands absorbed it — no alarm</div>`;
+  else if(res.alarmDelta) extra=`<div class="event-chip"><span class="e">🚨</span> Alarm +${res.alarmDelta}</div>`;
+  if(res.juryRig) extra=`<div class="event-chip good"><span class="e">🔁</span> Jury-rigged — system bypassed</div>`;
+
+  // fixer jury-rig offer (only the fixer, only on failure, only if unused)
+  const role=PRIV.role;
+  const canRig = !res.success && role && role.id==="fixer" && !role.abilityUsed;
+
+  setStage(`
+    <div class="card center">
+      <div class="result-banner ${res.success?"ok":"fail"}">${res.success?"CRACKED":"BACKLASH"}</div>
+      ${correct?`<div class="opt ${correct.color}" style="max-width:120px;margin:14px auto 0;padding-bottom:14px;pointer-events:none">
+        <div class="glyph">${correct.glyph}</div><div class="lbl">${correct.label}</div></div>`:""}
+      ${res.success?`<div class="loot-pop">+${money(res.lootGain)}</div>`:""}
+      <p class="lede" style="margin-top:12px">${narr}</p>${extra}
+    </div>${pipsHTML()}
+  `, hostOrWaitFoot(
+      isHost()?`<button class="btn solid" onclick="emit('afterResolve')">Continue ▸</button>`:`<button class="btn ghost" disabled>Waiting for the host…</button>`,
+      canRig?`<button class="btn amberbtn" onclick="emit('juryRig')">🔁 Jury-Rig — bypass it free</button>`:""
+  ));
+}
+function hostOrWaitFoot(main, extra){ return extra? `<div class="stack">${extra}${main}</div>` : main; }
+
+/* ---------- PUSH YOUR LUCK ---------- */
+function renderPush(){
+  const r=STATE.round;
+  if(r.pushResult){
+    const pr=r.pushResult;
+    setStage(`<div class="card center">
+      <div class="eyebrow" style="text-align:center">Crew decision</div>
+      <h2 class="title">${pr.doGrab?"GRABBED MORE":"MOVED ON"}</h2>
+      <p class="lede" style="margin-top:10px">${pr.doGrab
+        ? `You stuffed another <b style="color:var(--money)">${money(pr.bonus)}</b> in the bag — but the alarm ticked up.`
+        : `You played it safe and kept moving. The bag's still light, but so is the heat.`}</p>
+    </div>`,
+    isHost()?`<button class="btn solid" onclick="emit('afterPush')">Next system ▸</button>`:`<button class="btn ghost" disabled>Waiting for the host…</button>`);
+    return;
+  }
+  const grab=STATE.players.filter(p=>p.pushVote==="grab").map(p=>initial(p.name)).join(" ");
+  const stay=STATE.players.filter(p=>p.pushVote==="stay").map(p=>initial(p.name)).join(" ");
+  const me=mePlayer();
+  setStage(`
+    <div class="card center">
+      <div class="eyebrow" style="text-align:center">Push your luck</div>
+      <h2 class="title">Grab more, or get moving?</h2>
+      <div class="timer-wrap">${ringSVG()}</div>
+      <p class="lede">There's more cash in reach — but every extra grab raises the alarm. Decide as a crew.</p>
+      <div class="btn-row" style="margin-top:16px">
+        <button class="btn ${me&&me.pushVote==='grab'?'solid':''}" onclick="emit('pushVote',{choice:'grab'})">💰 Grab more<br><span class="tiny">${grab||"&nbsp;"}</span></button>
+        <button class="btn ${me&&me.pushVote==='stay'?'solid':''}" onclick="emit('pushVote',{choice:'stay'})">🏃 Move on<br><span class="tiny">${stay||"&nbsp;"}</span></button>
+      </div>
+      <p class="tiny" style="margin-top:12px">Majority wins. Ties play it safe.</p>
+    </div>
+  `, "");
+  updateTimer(window.__lastTimer);
+}
+
+/* ---------- FINAL: BRIEF ---------- */
+function renderFinalBrief(){
+  const me=mePlayer(); const readyCount=STATE.players.filter(p=>p.ready).length;
+  setStage(`
+    <div class="card">
+      <div class="eyebrow">Final Vault · The Big Score</div>
+      <h1 class="title" style="font-size:36px">CRACK THE CORE</h1>
+      <p class="lede">One vault left, and it's the big one. It opens only if all ${STATE.final.n} keys are entered in the
+      <strong>exact right order</strong> — and the grid reboots in seconds.</p>
+      ${PRIV.fragment?`<div class="intel-box"><div class="src">🧩 YOUR SEQUENCE FRAGMENT · ${PRIV.myGlyph||""}</div><div class="txt">${PRIV.fragment}</div></div>`:""}
+      <p class="lede">Share your fragment. Agree the full order, position 1 to ${STATE.final.n}. Then call it out live —
+      <em>each of you taps your own key when it's your turn</em>. Tap early and it all goes wrong.</p>
+    </div>
+    <p class="tiny center" style="margin-top:10px">${readyCount}/${STATE.players.length} have read their fragment</p>
+  `, (me&&me.ready)
+      ? (isHost()?`<button class="btn solid" onclick="emit('beginFinal')">Begin the sequence ▸</button>`:`<button class="btn ghost" disabled>Waiting for the host to start…</button>`)
+      : `<button class="btn solid" onclick="emit('finalReady')">I've got my fragment</button>`);
+}
+
+/* ---------- FINAL: SEQUENCE ---------- */
+function renderFinalSeq(){
+  const f=STATE.final;
+  const slots=Array.from({length:f.n},(_,i)=>{ const g=f.enteredGlyphs[i];
+    return `<div class="slot ${g?"lit":""}">${g||(i+1)}</div>`; }).join("");
+  const keys=f.keys.map(k=>{
+    const mine=k.id===ME;
+    const tappable = (mine && !k.done) || (isHost() && !k.connected && !k.done);
+    let cls="key"; if(mine)cls+=" mine"; if(k.done)cls+=" done"; if(!k.connected&&!mine)cls+=" off"; if(tappable)cls+=" tappable";
+    return `<div class="${cls}" ${tappable?`onclick="emit('finalTap',{targetPlayerId:'${k.id}'})"`:""}>
+      ${mine?'<span class="youtag">YOU</span>':''}
+      <div class="kg">${k.glyph}</div><div class="ko">${escapeHtml(k.name)}${(!k.connected)?" ·off":""}</div></div>`;
+  }).join("");
+  setStage(`
+    <div class="card center">
+      <div class="eyebrow" style="text-align:center">CORE SEQUENCE · LIVE · attempt ${f.attempts+1}/${f.maxAttempts}</div>
+      <div class="timer-wrap">${ringSVG()}</div>
+      <div class="seq-track">${slots}</div>
+      <p class="lede" style="margin-top:0">Enter the keys in order — position 1 first. <em>Talk!</em> Tap your key only on your turn.</p>
+      <div class="keys">${keys}</div>
+      <p class="tiny" style="margin-top:12px">Only your own key is tappable${isHost()?" (you can cover a disconnected teammate)":""}. A wrong key spikes the alarm.</p>
+    </div>
+  `, "");
+  updateTimer(window.__lastTimer);
+}
+function renderFinalFail(){
+  const f=STATE.final;
+  setStage(`
+    <div class="card center">
+      <div class="result-banner fail">SEQUENCE FAILED</div>
+      <p class="lede" style="margin-top:14px">${escapeHtml(f.reason||"That wasn't the order.")}</p>
+      <div class="event-chip"><span class="e">⚠️</span> Attempt ${f.attempts} of ${f.maxAttempts} used</div>
+    </div>
+  `, isHost()?`<button class="btn solid" onclick="emit('retryFinal')">Regroup and try again ▸</button>`:`<button class="btn ghost" disabled>Regroup — the host restarts…</button>`);
+}
+
+/* ---------- GAME OVER ---------- */
+function renderOver(){
+  const o=STATE.outcome;
+  let tier;
+  if(!o.won) tier="The job's blown.";
+  else if(o.haul>=700000) tier="LEGENDARY SCORE.";
+  else if(o.haul>=450000) tier="A serious haul.";
+  else if(o.haul>=250000) tier="Tidy work.";
+  else tier="You got out — barely worth it.";
+  const body = o.won
+    ? `The core powers down in your hands. You slip out the way you came — all of you — seconds before the grid roars back. <strong>Clean getaway.</strong>`
+    : `${o.reason?escapeHtml(o.reason)+" ":""}Floodlights. Sirens. The job's over — but you went down together, and nobody got left behind.`;
+  setStage(`
+    <div class="card center">
+      <div class="result-banner ${o.won?"ok":"fail"}">${o.won?"VAULT CLEARED":"LOCKDOWN"}</div>
+      <p class="tiny" style="margin-top:14px">TOTAL HAUL</p>
+      <div class="score-big">${money(o.haul)}</div>
+      <p class="lede" style="margin-top:4px"><strong>${tier}</strong></p>
+      <p class="lede" style="margin-top:10px">${body}</p>
+      <div class="divline"></div>
+      <div style="display:flex;justify-content:space-around;text-align:center">
+        <div><div style="font-family:var(--display);font-size:30px;color:var(--money)">${o.cracked}</div><div class="tiny">CRACKED</div></div>
+        <div><div style="font-family:var(--display);font-size:30px;color:var(--alarm)">${o.failed}</div><div class="tiny">BACKLASHES</div></div>
+        <div><div style="font-family:var(--display);font-size:30px;color:var(--amber)">${o.alarm}/${STATE.maxAlarm}</div><div class="tiny">FINAL ALARM</div></div>
+      </div>
+    </div>
+  `, isHost()
+      ? `<button class="btn solid" onclick="emit('rematch')">Run it back — same crew</button>`
+      : `<button class="btn ghost" disabled>Waiting for the host to deal again…</button>`);
+}
+
+/* keep last timer payload so re-renders can restore the ring */
+socket.on("timer", t=>{ window.__lastTimer=t; });
+
+/* boot */
+renderLanding();
+</script>
+</body>
+</html>
